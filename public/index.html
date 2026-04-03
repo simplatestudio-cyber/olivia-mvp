@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olivia MVP</title>
+  <style>
+    :root {
+      --bg: #f6f3f7;
+      --card: #ffffff;
+      --text: #1e1e1e;
+      --muted: #777;
+      --line: #e9e2ea;
+      --accent: #f4dce8;
+      --user: #dfefff;
+      --paywall: #fff4f8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #ddd;
+    }
+
+    .topbar-text h1 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .topbar-text p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chat {
+      padding: 16px;
+      min-height: 520px;
+      max-height: 520px;
+      overflow-y: auto;
+      background: linear-gradient(to bottom, #fff, #fcfafc);
+    }
+
+    .row {
+      display: flex;
+      margin-bottom: 12px;
+    }
+
+    .row.user {
+      justify-content: flex-end;
+    }
+
+    .bubble {
+      max-width: 78%;
+      padding: 10px 12px;
+      border-radius: 16px;
+      line-height: 1.4;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+
+    .row.user .bubble {
+      background: var(--user);
+      border-bottom-right-radius: 6px;
+    }
+
+    .row.bot .bubble {
+      background: var(--accent);
+      border-bottom-left-radius: 6px;
+    }
+
+    .typing {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 0 16px 12px;
+      min-height: 20px;
+    }
+
+    .composer {
+      border-top: 1px solid var(--line);
+      padding: 12px;
+      background: #fff;
+    }
+
+    .composer form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .composer input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .composer button {
+      border: none;
+      background: #111;
+      color: #fff;
+      padding: 0 16px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 12px 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .paywall {
+      margin: 12px 16px 16px;
+      padding: 14px;
+      background: var(--paywall);
+      border: 1px solid #f0d5df;
+      border-radius: 16px;
+      display: none;
+    }
+
+    .paywall h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .paywall p {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .paywall button {
+      width: 100%;
+      border: none;
+      background: #111;
+      color: #fff;
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <img
+        class="avatar"
+        src="/olivia.jpg"
+        alt="Olivia"
+        id="avatar"
+      />
+      <div class="topbar-text">
+        <h1>Olivia ❤️</h1>
+        <p id="status">online</p>
+      </div>
+    </div>
+
+    <div class="chat" id="chat"></div>
+    <div class="typing" id="typing"></div>
+
+    <div class="meta">
+      <span id="counter">0 / 15 gratis beskeder</span>
+      <span id="mode">Free mode</span>
+    </div>
+
+    <div class="paywall" id="paywall">
+      <h3>Unlock Olivia</h3>
+      <p>Fortsæt samtalen og lås den mere personlige version op.</p>
+      <button id="unlockBtn">Fake unlock</button>
+    </div>
+
+    <div class="composer">
+      <form id="form">
+        <input
+          id="input"
+          type="text"
+          placeholder="Skriv en besked..."
+          autocomplete="off"
+        />
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const inputEl = document.getElementById("input");
+    const formEl = document.getElementById("form");
+    const typingEl = document.getElementById("typing");
+    const counterEl = document.getElementById("counter");
+    const paywallEl = document.getElementById("paywall");
+    const unlockBtn = document.getElementById("unlockBtn");
+    const modeEl = document.getElementById("mode");
+    const avatarEl = document.getElementById("avatar");
+
+    const state = {
+  messages: [],
+  freeCount: 0,
+  paid: false,
+  maxFree: 15,
+  memory: ""
+};
+
+    avatarEl.src = "/olivia.jpg";
+
+    function addMessage(role, content) {
+      state.messages.push({ role, content });
+
+      const row = document.createElement("div");
+      row.className = `row ${role === "user" ? "user" : "bot"}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = content;
+
+      row.appendChild(bubble);
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function updateMeta() {
+      counterEl.textContent = `${state.freeCount} / ${state.maxFree} gratis beskeder`;
+      modeEl.textContent = state.paid ? "Paid mode" : "Free mode";
+    }
+
+    function setTyping(text = "") {
+      typingEl.textContent = text;
+    }
+
+    async function sendMessage(text) {
+      addMessage("user", text);
+      state.freeCount += state.paid ? 0 : 1;
+      updateMeta();
+
+      setTyping("Olivia skriver…");
+
+      try {
+        setTyping("Olivia is typing...");
+
+const res = await fetch("/api/chat", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    messages: state.messages,
+    freeCount: state.freeCount,
+    paid: state.paid,
+    memory: state.memory
+  })
+});
+
+        const data = await res.json();
+
+if (data.memory) {
+  state.memory = data.memory;
+}
+        setTyping("");
+
+        if (data.paywall) {
+          addMessage("assistant", data.reply);
+          paywallEl.style.display = "block";
+          return;
+        }
+
+        setTimeout(() => {
+          addMessage("assistant", data.reply);
+        }, 600);
+      } catch (err) {
+        setTyping("");
+        addMessage("assistant", "Hmm… noget gik galt. Prøv igen om lidt ❤️");
+      }
+    }
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text) return;
+      inputEl.value = "";
+
+      if (!state.paid && state.freeCount >= state.maxFree) {
+        paywallEl.style.display = "block";
+        return;
+      }
+
+      await sendMessage(text);
+    });
+
+    unlockBtn.addEventListener("click", () => {
+      state.paid = true;
+      paywallEl.style.display = "none";
+      updateMeta();
+      addMessage("assistant", "I’m glad you stayed… ❤️");
+    });
+
+    addMessage("assistant", "hey… 😊\ni was kinda hoping you’d show up\n\nwhat should i call you?");
+    updateMeta();
+  </script>
+</body>
+</html>
